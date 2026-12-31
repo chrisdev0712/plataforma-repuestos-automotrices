@@ -4,7 +4,7 @@ Modelos de datos para la plataforma de cotización inversa de repuestos automotr
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import List, Optional
+from typing import Optional
 
 
 @dataclass
@@ -18,7 +18,10 @@ class SolicitudRepuesto:
     vin: Optional[str] = None
     foto_referencia_url: Optional[str] = None
     fecha_creacion: datetime = field(default_factory=datetime.now)
-    estado: str = "ABIERTA"  # ABIERTA, COTIZADA, CERRADA
+    estado: str = "ABIERTA"
+
+    def marcar_como_reservada(self) -> None:
+        self.estado = "RESERVADA"
 
 
 @dataclass
@@ -29,6 +32,6 @@ class OfertaCotizacion:
     tienda_nombre: str
     precio_bob: float
     tiempo_entrega_hrs: int
-    estado_repuesto: str  # NUEVO_ORIGINAL, ALTERNATIVO, USADO_GARANTIZADO
+    estado_repuesto: str
     disponibilidad_inmediata: bool = True
     fecha_oferta: datetime = field(default_factory=datetime.now)
