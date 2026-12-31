@@ -1,0 +1,49 @@
+@startuml
+title Diagrama de Secuencia - Publicacion de Solicitud, Oferta y Reserva de Repuesto
+
+skinparam shadowing false
+
+actor Cliente
+participant "gestor: GestorCotizaciones" as Gestor
+participant "notificador: NotificadorTienda" as Observer
+actor Tienda
+participant "estrategia: EstrategiaEntrega" as Strategy
+
+== 1. Publicacion de solicitud (Patron Observer) ==
+Cliente -> Gestor : publicar_solicitud(solicitud)
+activate Gestor
+Gestor -> Gestor : validar y registrar solicitud
+Gestor -> Observer : actualizar("NUEVA_SOLICITUD", mensaje)
+activate Observer
+Observer --> Gestor : alerta enviada a tienda
+deactivate Observer
+Gestor --> Cliente : confirmacion de publicacion
+deactivate Gestor
+
+== 2. Registro de cotizacion ==
+Tienda -> Gestor : registrar_oferta(oferta)
+activate Gestor
+Gestor -> Gestor : validar solicitud abierta y precio > 0
+Gestor -> Observer : actualizar("NUEVA_OFERTA", mensaje)
+activate Observer
+Observer --> Gestor : alerta registrada
+deactivate Observer
+Gestor --> Tienda : oferta registrada
+deactivate Gestor
+
+== 3. Reserva y coordinacion de entrega (Patron Strategy) ==
+Cliente -> Gestor : reservar_oferta(id_solicitud, id_oferta, estrategia, destino)
+activate Gestor
+Gestor -> Strategy : coordinar_entrega(oferta, destino)
+activate Strategy
+Strategy --> Gestor : detalle de retiro o envio
+deactivate Strategy
+Gestor -> Gestor : solicitud.marcar_como_reservada()
+Gestor -> Observer : actualizar("RESERVA_CONFIRMADA", detalle)
+activate Observer
+Observer --> Gestor : tienda notificada
+deactivate Observer
+Gestor --> Cliente : resumen de reserva y entrega
+deactivate Gestor
+
+@enduml

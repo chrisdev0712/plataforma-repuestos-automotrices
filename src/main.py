@@ -1,17 +1,23 @@
 """
-Módulo principal: Flujo de prueba de cotización inversa y recepción de ofertas.
+Módulo principal: demostración ejecutable del componente de cotización y reserva.
 """
 
-from models import SolicitudRepuesto, OfertaCotizacion
+from models import OfertaCotizacion, SolicitudRepuesto
+from observadores import NotificadorTienda
+from estrategias import COSTO_BASE_ENVIO_BOB, EnvioADomicilio, RetiroEnTienda
+from gestor import GestorCotizaciones
 
 
-def ejecutar_demostracion():
-    print("=" * 60)
-    print("SISTEMA DE COTIZACIÓN INVERSA - REPUESTOS AUTOMOTRICES")
-    print("=" * 60)
+def ejecutar_demostracion() -> None:
+    print("=" * 65)
+    print("PLATAFORMA DE COTIZACIÓN INVERSA Y RESERVA DE REPUESTOS")
+    print("=" * 65)
 
-    # 1. Simulación de comprador publicando requerimiento
-    solicitud = SolicitudRepuesto(
+    gestor = GestorCotizaciones()
+    gestor.suscribir(NotificadorTienda("Importadora Tokio Motors"))
+    gestor.suscribir(NotificadorTienda("Repuestos Automotrices El Sol"))
+
+    solicitud_embrague = SolicitudRepuesto(
         id_solicitud="SOL-2026-001",
         usuario_id="USR-MEC-88",
         vehiculo_marca="Toyota",
@@ -19,46 +25,72 @@ def ejecutar_demostracion():
         vehiculo_anio=2021,
         descripcion_pieza="Bomba de embrague principal",
         vin="8AJBA3CD0E1234567",
-        foto_referencia_url="https://storage.plataforma.com/uploads/bomba_embrague_sample.jpg"
     )
 
-    print(f"\n[+] Solicitud creada con éxito:")
-    print(f"    ID: {solicitud.id_solicitud}")
-    print(f"    Vehículo: {solicitud.vehiculo_marca} {solicitud.vehiculo_modelo} ({solicitud.vehiculo_anio})")
-    print(f"    Pieza solicitada: {solicitud.descripcion_pieza}")
-    print(f"    VIN detectado: {solicitud.vin}")
-    print(f"    Estado actual: {solicitud.estado}")
+    print("\n1) Publicando solicitud del cliente:")
+    gestor.publicar_solicitud(solicitud_embrague)
 
-    # 2. Simulación de tiendas respondiendo en tiempo real
-    ofertas = [
+    oferta_tokio = OfertaCotizacion(
+        id_oferta="OFR-101",
+        id_solicitud=solicitud_embrague.id_solicitud,
+        tienda_id="TND-CENTRO",
+        tienda_nombre="Importadora Tokio Motors",
+        precio_bob=380.00,
+        tiempo_entrega_hrs=2,
+        estado_repuesto="NUEVO_ORIGINAL",
+    )
+    oferta_el_sol = OfertaCotizacion(
+        id_oferta="OFR-102",
+        id_solicitud=solicitud_embrague.id_solicitud,
+        tienda_id="TND-NORTE",
+        tienda_nombre="Repuestos Automotrices El Sol",
+        precio_bob=240.00,
+        tiempo_entrega_hrs=1,
+        estado_repuesto="ALTERNATIVO_JAPONES",
+    )
+
+    print("\n2) Tiendas registrando cotizaciones:")
+    gestor.registrar_oferta(oferta_tokio)
+    gestor.registrar_oferta(oferta_el_sol)
+
+    print("\n3) Cliente reservando oferta con estrategia Envío a Domicilio:")
+    resumen_delivery = gestor.reservar_oferta(
+        id_solicitud=solicitud_embrague.id_solicitud,
+        id_oferta=oferta_el_sol.id_oferta,
+        estrategia=EnvioADomicilio(costo_envio_bob=COSTO_BASE_ENVIO_BOB),
+        destino="Av. Blanco Galindo Km 5, Cochabamba",
+    )
+    print(f"    Resultado: {resumen_delivery}")
+
+    print("\n4) Demostración de intercambio de estrategia (Retiro en Tienda):")
+    solicitud_frenos = SolicitudRepuesto(
+        id_solicitud="SOL-2026-002",
+        usuario_id="USR-CLI-12",
+        vehiculo_marca="Nissan",
+        vehiculo_modelo="Sentra",
+        vehiculo_anio=2018,
+        descripcion_pieza="Pastillas de freno delanteras",
+    )
+    gestor.publicar_solicitud(solicitud_frenos)
+    gestor.registrar_oferta(
         OfertaCotizacion(
-            id_oferta="OFR-101",
-            id_solicitud=solicitud.id_solicitud,
+            id_oferta="OFR-201",
+            id_solicitud=solicitud_frenos.id_solicitud,
             tienda_id="TND-CENTRO",
             tienda_nombre="Importadora Tokio Motors",
-            precio_bob=380.00,
-            tiempo_entrega_hrs=2,
-            estado_repuesto="NUEVO_ORIGINAL",
-            disponibilidad_inmediata=True
-        ),
-        OfertaCotizacion(
-            id_oferta="OFR-102",
-            id_solicitud=solicitud.id_solicitud,
-            tienda_id="TND-NORTE",
-            tienda_nombre="Repuestos Automotrices El Sol",
-            precio_bob=240.00,
+            precio_bob=190.00,
             tiempo_entrega_hrs=1,
-            estado_repuesto="ALTERNATIVO_JAPONES",
-            disponibilidad_inmediata=True
+            estado_repuesto="NUEVO_ORIGINAL",
         )
-    ]
-
-    print(f"\n[+] Cotizaciones recibidas de proveedores locales ({len(ofertas)} ofertas):")
-    for o in ofertas:
-        print(f"    - Tienda: {o.tienda_nombre} | Precio: Bs. {o.precio_bob:.2f} | Tipo: {o.estado_repuesto} | Entrega: {o.tiempo_entrega_hrs}h")
-
-    print("\n[✓] Flujo de cotización inversa completado satisfactoriamente.")
-    print("=" * 60)
+    )
+    resumen_retiro = gestor.reservar_oferta(
+        id_solicitud=solicitud_frenos.id_solicitud,
+        id_oferta="OFR-201",
+        estrategia=RetiroEnTienda(),
+        destino="Sucursal Centro - Av. Heroínas",
+    )
+    print(f"    Resultado: {resumen_retiro}")
+    print("=" * 65)
 
 
 if __name__ == "__main__":
