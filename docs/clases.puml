@@ -1,0 +1,73 @@
+@startuml
+title Diagrama de Clases - Componente de Cotizacion Inversa y Reserva de Repuestos
+
+skinparam classAttributeIconSize 0
+skinparam shadowing false
+
+class SolicitudRepuesto {
+  +id_solicitud: str
+  +usuario_id: str
+  +vehiculo_marca: str
+  +vehiculo_modelo: str
+  +vehiculo_anio: int
+  +descripcion_pieza: str
+  +vin: Optional[str]
+  +estado: str
+  +marcar_como_reservada(): None
+}
+
+class OfertaCotizacion {
+  +id_oferta: str
+  +id_solicitud: str
+  +tienda_id: str
+  +tienda_nombre: str
+  +precio_bob: float
+  +tiempo_entrega_hrs: int
+  +estado_repuesto: str
+  +disponibilidad_inmediata: bool
+}
+
+interface ObservadorEventos <<Observer>> {
+  +actualizar(evento: str, mensaje: str): None
+}
+
+class NotificadorTienda {
+  +tienda_nombre: str
+  +actualizar(evento: str, mensaje: str): None
+}
+
+interface EstrategiaEntrega <<Strategy>> {
+  +coordinar_entrega(oferta: OfertaCotizacion, destino: str): str
+}
+
+class RetiroEnTienda {
+  +coordinar_entrega(oferta: OfertaCotizacion, destino: str): str
+}
+
+class EnvioADomicilio {
+  +costo_envio_bob: float
+  +coordinar_entrega(oferta: OfertaCotizacion, destino: str): str
+}
+
+class GestorCotizaciones {
+  -_observadores: List[ObservadorEventos]
+  -_solicitudes: Dict[str, SolicitudRepuesto]
+  -_ofertas: Dict[str, List[OfertaCotizacion]]
+  +suscribir(observador: ObservadorEventos): None
+  +notificar(evento: str, mensaje: str): None
+  +publicar_solicitud(solicitud: SolicitudRepuesto): None
+  +registrar_oferta(oferta: OfertaCotizacion): None
+  +reservar_oferta(id_solicitud: str, id_oferta: str, estrategia: EstrategiaEntrega, destino: str): str
+}
+
+ObservadorEventos <|.. NotificadorTienda
+EstrategiaEntrega <|.. RetiroEnTienda
+EstrategiaEntrega <|.. EnvioADomicilio
+
+GestorCotizaciones o--> "*" ObservadorEventos : notifica
+GestorCotizaciones *--> "*" SolicitudRepuesto : gestiona
+GestorCotizaciones o--> "*" OfertaCotizacion : recibe
+GestorCotizaciones ..> EstrategiaEntrega : usa
+SolicitudRepuesto "1" --> "*" OfertaCotizacion : tiene
+
+@enduml
