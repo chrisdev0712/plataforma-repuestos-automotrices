@@ -6,6 +6,9 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Optional
 
+ESTADO_ABIERTA = "ABIERTA"
+ESTADO_RESERVADA = "RESERVADA"
+
 
 @dataclass
 class SolicitudRepuesto:
@@ -18,10 +21,10 @@ class SolicitudRepuesto:
     vin: Optional[str] = None
     foto_referencia_url: Optional[str] = None
     fecha_creacion: datetime = field(default_factory=datetime.now)
-    estado: str = "ABIERTA"
+    estado: str = ESTADO_ABIERTA
 
     def marcar_como_reservada(self) -> None:
-        self.estado = "RESERVADA"
+        self.estado = ESTADO_RESERVADA
 
 
 @dataclass

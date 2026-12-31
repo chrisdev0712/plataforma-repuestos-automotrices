@@ -2,9 +2,9 @@
 Módulo principal: demostración ejecutable del componente de cotización y reserva.
 """
 
-from models import SolicitudRepuesto, OfertaCotizacion
+from models import OfertaCotizacion, SolicitudRepuesto
 from observadores import NotificadorTienda
-from estrategias import RetiroEnTienda, EnvioADomicilio
+from estrategias import COSTO_BASE_ENVIO_BOB, EnvioADomicilio, RetiroEnTienda
 from gestor import GestorCotizaciones
 
 
@@ -17,7 +17,7 @@ def ejecutar_demostracion() -> None:
     gestor.suscribir(NotificadorTienda("Importadora Tokio Motors"))
     gestor.suscribir(NotificadorTienda("Repuestos Automotrices El Sol"))
 
-    solicitud = SolicitudRepuesto(
+    solicitud_embrague = SolicitudRepuesto(
         id_solicitud="SOL-2026-001",
         usuario_id="USR-MEC-88",
         vehiculo_marca="Toyota",
@@ -28,20 +28,20 @@ def ejecutar_demostracion() -> None:
     )
 
     print("\n1) Publicando solicitud del cliente:")
-    gestor.publicar_solicitud(solicitud)
+    gestor.publicar_solicitud(solicitud_embrague)
 
-    o1 = OfertaCotizacion(
+    oferta_tokio = OfertaCotizacion(
         id_oferta="OFR-101",
-        id_solicitud=solicitud.id_solicitud,
+        id_solicitud=solicitud_embrague.id_solicitud,
         tienda_id="TND-CENTRO",
         tienda_nombre="Importadora Tokio Motors",
         precio_bob=380.00,
         tiempo_entrega_hrs=2,
         estado_repuesto="NUEVO_ORIGINAL",
     )
-    o2 = OfertaCotizacion(
+    oferta_el_sol = OfertaCotizacion(
         id_oferta="OFR-102",
-        id_solicitud=solicitud.id_solicitud,
+        id_solicitud=solicitud_embrague.id_solicitud,
         tienda_id="TND-NORTE",
         tienda_nombre="Repuestos Automotrices El Sol",
         precio_bob=240.00,
@@ -50,20 +50,20 @@ def ejecutar_demostracion() -> None:
     )
 
     print("\n2) Tiendas registrando cotizaciones:")
-    gestor.registrar_oferta(o1)
-    gestor.registrar_oferta(o2)
+    gestor.registrar_oferta(oferta_tokio)
+    gestor.registrar_oferta(oferta_el_sol)
 
-    print("\n3) Cliente reservando oferta con estrategia de entrega:")
-    r = gestor.reservar_oferta(
-        id_solicitud=solicitud.id_solicitud,
-        id_oferta="OFR-102",
-        estrategia=EnvioADomicilio(costo_envio_bob=25.0),
+    print("\n3) Cliente reservando oferta con estrategia Envío a Domicilio:")
+    resumen_delivery = gestor.reservar_oferta(
+        id_solicitud=solicitud_embrague.id_solicitud,
+        id_oferta=oferta_el_sol.id_oferta,
+        estrategia=EnvioADomicilio(costo_envio_bob=COSTO_BASE_ENVIO_BOB),
         destino="Av. Blanco Galindo Km 5, Cochabamba",
     )
-    print(f"    Resultado: {r}")
+    print(f"    Resultado: {resumen_delivery}")
 
     print("\n4) Demostración de intercambio de estrategia (Retiro en Tienda):")
-    s2 = SolicitudRepuesto(
+    solicitud_frenos = SolicitudRepuesto(
         id_solicitud="SOL-2026-002",
         usuario_id="USR-CLI-12",
         vehiculo_marca="Nissan",
@@ -71,11 +71,11 @@ def ejecutar_demostracion() -> None:
         vehiculo_anio=2018,
         descripcion_pieza="Pastillas de freno delanteras",
     )
-    gestor.publicar_solicitud(s2)
+    gestor.publicar_solicitud(solicitud_frenos)
     gestor.registrar_oferta(
         OfertaCotizacion(
             id_oferta="OFR-201",
-            id_solicitud=s2.id_solicitud,
+            id_solicitud=solicitud_frenos.id_solicitud,
             tienda_id="TND-CENTRO",
             tienda_nombre="Importadora Tokio Motors",
             precio_bob=190.00,
@@ -83,13 +83,13 @@ def ejecutar_demostracion() -> None:
             estado_repuesto="NUEVO_ORIGINAL",
         )
     )
-    r2 = gestor.reservar_oferta(
-        id_solicitud=s2.id_solicitud,
+    resumen_retiro = gestor.reservar_oferta(
+        id_solicitud=solicitud_frenos.id_solicitud,
         id_oferta="OFR-201",
         estrategia=RetiroEnTienda(),
         destino="Sucursal Centro - Av. Heroínas",
     )
-    print(f"    Resultado: {r2}")
+    print(f"    Resultado: {resumen_retiro}")
     print("=" * 65)
 
 
